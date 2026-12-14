@@ -37,6 +37,7 @@ export default function Index({ preferences, stats, isBundled }) {
     const importForm = useForm({
         backup_file: null,
         mode: 'merge',
+        confirm_replace: false,
     });
 
     useEffect(() => {
@@ -85,7 +86,7 @@ export default function Index({ preferences, stats, isBundled }) {
             forceFormData: true,
             preserveScroll: true,
             onSuccess: () => {
-                importForm.reset('backup_file');
+                importForm.reset('backup_file', 'confirm_replace');
                 setConfirmReplace(false);
                 if (fileInputRef.current) {
                     fileInputRef.current.value = '';
@@ -533,6 +534,7 @@ export default function Index({ preferences, stats, isBundled }) {
                                         onChange={() => {
                                             importForm.setData('mode', 'merge');
                                             setConfirmReplace(false);
+                                            importForm.setData('confirm_replace', false);
                                         }}
                                         className="mt-1"
                                     />
@@ -597,7 +599,10 @@ export default function Index({ preferences, stats, isBundled }) {
                                     <input
                                         type="checkbox"
                                         checked={confirmReplace}
-                                        onChange={(e) => setConfirmReplace(e.target.checked)}
+                                        onChange={(e) => {
+                                            setConfirmReplace(e.target.checked);
+                                            importForm.setData('confirm_replace', e.target.checked);
+                                        }}
                                     />
                                     <span>I confirm I want to replace all current data with this backup file.</span>
                                 </label>

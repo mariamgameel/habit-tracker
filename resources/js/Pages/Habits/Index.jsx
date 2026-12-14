@@ -25,7 +25,12 @@ export default function Index({
 
     useEffect(() => {
         const handleKeyDown = (event) => {
-            if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'n') {
+            const target = event.target;
+            const isEditing = target instanceof HTMLElement && (
+                target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)
+            );
+
+            if (!isEditing && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'n') {
                 event.preventDefault();
                 setShowCreateModal(true);
             }

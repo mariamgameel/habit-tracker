@@ -40,6 +40,28 @@ export default function AppLayout({ children, headerAction = null, backHref = nu
         return () => clearTimeout(timer);
     }, [toast]);
 
+    useEffect(() => {
+        const handleNavigationShortcut = (event) => {
+            if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+
+            const target = event.target;
+            const isEditing = target instanceof HTMLElement && (
+                target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)
+            );
+            if (isEditing) return;
+
+            const key = event.key.toLowerCase();
+            const destination = key === '1' ? '/' : key === '2' ? '/insights' : key === ',' ? '/settings' : null;
+            if (!destination) return;
+
+            event.preventDefault();
+            router.visit(destination);
+        };
+
+        window.addEventListener('keydown', handleNavigationShortcut);
+        return () => window.removeEventListener('keydown', handleNavigationShortcut);
+    }, []);
+
     const handleQuickThemeToggle = () => {
         const nextTheme = isDark ? 'light' : 'dark';
         setIsDark(applyTheme(nextTheme));

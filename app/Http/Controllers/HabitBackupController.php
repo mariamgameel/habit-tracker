@@ -42,9 +42,12 @@ class HabitBackupController extends Controller
         $validated = $request->validate([
             'backup_file' => ['required', 'file', 'max:5120'],
             'mode' => ['required', Rule::in(['merge', 'replace'])],
+            'confirm_replace' => ['exclude_unless:mode,replace', 'required', 'accepted'],
         ], [
             'backup_file.required' => 'Please choose a JSON backup file to restore.',
             'backup_file.max' => 'Backup file must be 5 MB or smaller.',
+            'confirm_replace.required' => 'Confirm that you want to replace all current data.',
+            'confirm_replace.accepted' => 'Confirm that you want to replace all current data.',
         ]);
 
         $raw = file_get_contents($validated['backup_file']->getRealPath());

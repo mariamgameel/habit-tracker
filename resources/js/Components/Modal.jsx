@@ -1,16 +1,48 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 
 export default function Modal({ open, onClose, title, subtitle = null, titleId, maxWidth = 'max-w-lg', children }) {
+    const dialogRef = useRef(null);
+    const onCloseRef = useRef(onClose);
+    onCloseRef.current = onClose;
+
     useEffect(() => {
         if (!open) return;
 
         const previousOverflow = document.body.style.overflow;
+        const previouslyFocused = document.activeElement;
         document.body.style.overflow = 'hidden';
+
+        const dialog = dialogRef.current;
+        const getFocusableElements = () => dialog?.querySelectorAll(
+            'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        ) ?? [];
+
+        getFocusableElements()[0]?.focus();
 
         const handleKeyDown = (event) => {
             if (event.key === 'Escape') {
-                onClose();
+                onCloseRef.current();
+                return;
+            }
+
+            if (event.key === 'Tab') {
+                const focusable = getFocusableElements();
+                if (focusable.length === 0) {
+                    event.preventDefault();
+                    dialog?.focus();
+                    return;
+                }
+
+                const first = focusable[0];
+                const last = focusable[focusable.length - 1];
+                if (event.shiftKey && (document.activeElement === first || !dialog?.contains(document.activeElement))) {
+                    event.preventDefault();
+                    last.focus();
+                } else if (!event.shiftKey && (document.activeElement === last || !dialog?.contains(document.activeElement))) {
+                    event.preventDefault();
+                    first.focus();
+                }
             }
         };
 
@@ -18,8 +50,11 @@ export default function Modal({ open, onClose, title, subtitle = null, titleId, 
         return () => {
             document.body.style.overflow = previousOverflow;
             window.removeEventListener('keydown', handleKeyDown);
+            if (previouslyFocused instanceof HTMLElement && previouslyFocused.isConnected) {
+                previouslyFocused.focus();
+            }
         };
-    }, [open, onClose]);
+    }, [open]);
 
     if (!open) return null;
 
@@ -36,6 +71,8 @@ export default function Modal({ open, onClose, title, subtitle = null, titleId, 
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby={titleId}
+                tabIndex={-1}
+                ref={dialogRef}
                 className={`w-full ${maxWidth} bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden my-auto`}
             >
                 {title && (

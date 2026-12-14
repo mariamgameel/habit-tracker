@@ -170,11 +170,23 @@ class HabitBackupTest extends TestCase
             'start_date' => '2026-12-01',
         ]);
 
+        $unconfirmedBackup = UploadedFile::fake()->createWithContent('unconfirmed.json', json_encode([
+            'schema_version' => 1,
+            'habits' => [],
+        ]));
+        $this->post('/backup/import', [
+            'backup_file' => $unconfirmedBackup,
+            'mode' => 'replace',
+        ])->assertSessionHasErrors('confirm_replace');
+
+        $this->assertDatabaseHas('habits', ['name' => 'Old Habit']);
+
         // Invalid JSON must fail validation and keep Old Habit intact
         $badFile = UploadedFile::fake()->createWithContent('bad.json', '{not valid json');
         $this->post('/backup/import', [
             'backup_file' => $badFile,
             'mode' => 'replace',
+            'confirm_replace' => true,
         ])->assertSessionHasErrors('backup_file');
 
         $this->assertDatabaseHas('habits', ['name' => 'Old Habit']);
@@ -187,6 +199,7 @@ class HabitBackupTest extends TestCase
         $this->post('/backup/import', [
             'backup_file' => $wrongVersion,
             'mode' => 'replace',
+            'confirm_replace' => true,
         ])->assertSessionHasErrors('schema_version');
 
         $this->assertDatabaseHas('habits', ['name' => 'Old Habit']);
@@ -215,6 +228,7 @@ class HabitBackupTest extends TestCase
         $this->post('/backup/import', [
             'backup_file' => $validBackup,
             'mode' => 'replace',
+            'confirm_replace' => true,
         ])->assertRedirect(route('settings.index'))->assertSessionHas('success');
 
         $this->assertDatabaseMissing('habits', ['name' => 'Old Habit']);

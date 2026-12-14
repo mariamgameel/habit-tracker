@@ -16,11 +16,12 @@ class NativeAppServiceProvider implements ProvidesPhpIni
      */
     public function boot(): void
     {
-        // Build a clean native desktop menu bar (File, Edit, View, Window, plus Habits navigation).
         Menu::create(
             Menu::app(),
             Menu::make(
                 Menu::route('habits.index', "Today's Habits", 'CmdOrCtrl+1'),
+                Menu::route('insights.index', 'Progress Insights', 'CmdOrCtrl+2'),
+                Menu::route('settings.index', 'Backup & Settings', 'CmdOrCtrl+,'),
                 Menu::separator(),
                 Menu::quit(),
             )->label('Habits'),
@@ -29,15 +30,14 @@ class NativeAppServiceProvider implements ProvidesPhpIni
             Menu::window(),
         );
 
-        // Open the main desktop window pointing at our Laravel root route ('/').
         Window::open()
             ->id('main')
             ->title('Habit Tracker')
             ->route('habits.index')
-            ->width(1040)
-            ->height(760)
-            ->minWidth(760)
-            ->minHeight(560)
+            ->width(1080)
+            ->height(780)
+            ->minWidth(640)
+            ->minHeight(520)
             ->rememberState()
             ->showDevTools(false);
     }

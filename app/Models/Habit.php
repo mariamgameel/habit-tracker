@@ -2,6 +2,9 @@
 
 namespace App\Models;
 
+use Carbon\Carbon;
+use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -14,6 +17,22 @@ class Habit extends Model
     public const SCHEDULE_DAILY = 'daily';
 
     public const SCHEDULE_WEEKDAYS = 'weekdays';
+
+    public const SCHEDULE_WEEKLY_TARGET = 'weekly_target';
+
+    /**
+     * Suggested categories shown in the UI (users may also pick none).
+     *
+     * @var list<string>
+     */
+    public const CATEGORIES = [
+        'Health',
+        'Learning',
+        'Work',
+        'Mindfulness',
+        'Personal',
+        'Finance',
+    ];
 
     /**
      * ISO-8601 weekday labels (1 = Monday ... 7 = Sunday).
@@ -33,17 +52,33 @@ class Habit extends Model
     protected $fillable = [
         'name',
         'description',
+        'category',
         'schedule_type',
         'schedule_days',
+        'weekly_target',
         'start_date',
+        'paused_at',
     ];
 
     protected function casts(): array
     {
         return [
             'schedule_days' => 'array',
+            'weekly_target' => 'integer',
             'start_date' => 'date',
         ];
+    }
+
+    protected function pausedAt(): Attribute
+    {
+        return Attribute::make(
+            get: fn (?string $value) => $value ? substr($value, 0, 10) : null,
+            set: fn (CarbonInterface|string|null $value) => match (true) {
+                $value === null => null,
+                $value instanceof CarbonInterface => $value->toDateString(),
+                default => Carbon::parse($value)->toDateString(),
+            },
+        );
     }
 
     public function completions(): HasMany
@@ -54,6 +89,16 @@ class Habit extends Model
     public function reminder(): HasOne
     {
         return $this->hasOne(HabitReminder::class);
+    }
+
+    public function pauses(): HasMany
+    {
+        return $this->hasMany(HabitPause::class);
+    }
+
+    public function isPaused(): bool
+    {
+        return $this->paused_at !== null;
     }
 
     /**
@@ -78,12 +123,18 @@ class Habit extends Model
     }
 
     /**
-     * Human-readable schedule description, e.g. "Every day" or "Mon, Wed, Fri".
+     * Human-readable schedule description, e.g. "Every day", "Mon, Wed, Fri", or "3x per week".
      */
     public function scheduleLabel(): string
     {
         if ($this->schedule_type === self::SCHEDULE_DAILY) {
             return 'Every day';
+        }
+
+        if ($this->schedule_type === self::SCHEDULE_WEEKLY_TARGET) {
+            $target = max(1, (int) ($this->weekly_target ?? 1));
+
+            return $target === 1 ? '1x per week' : "{$target}x per week";
         }
 
         $days = $this->normalizedScheduleDays();

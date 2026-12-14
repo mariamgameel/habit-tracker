@@ -25,6 +25,8 @@ class HabitReminder extends Model
         'enabled',
         'timezone',
         'last_sent_date',
+        'snoozed_until',
+        'dismissed_missed_date',
     ];
 
     protected function casts(): array
@@ -32,6 +34,7 @@ class HabitReminder extends Model
         return [
             'repeat_days' => 'array',
             'enabled' => 'boolean',
+            'snoozed_until' => 'datetime',
         ];
     }
 
@@ -39,6 +42,18 @@ class HabitReminder extends Model
      * Always store last_sent_date as a canonical YYYY-MM-DD string in SQLite.
      */
     protected function lastSentDate(): Attribute
+    {
+        return Attribute::make(
+            get: fn (?string $value) => $value ? substr($value, 0, 10) : null,
+            set: fn (CarbonInterface|string|null $value) => match (true) {
+                $value === null => null,
+                $value instanceof CarbonInterface => $value->toDateString(),
+                default => Carbon::parse($value)->toDateString(),
+            },
+        );
+    }
+
+    protected function dismissedMissedDate(): Attribute
     {
         return Attribute::make(
             get: fn (?string $value) => $value ? substr($value, 0, 10) : null,

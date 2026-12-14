@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreHabitRequest;
 use App\Http\Requests\UpdateHabitRequest;
 use App\Models\Habit;
+use App\Services\HabitReminderService;
 use App\Services\HabitScheduleService;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
@@ -14,12 +15,26 @@ use Inertia\Response;
 
 class HabitController extends Controller
 {
-    public function index(HabitScheduleService $scheduleService): Response
-    {
+    public function index(
+        Request $request,
+        HabitScheduleService $scheduleService,
+        HabitReminderService $reminderService,
+    ): Response {
         $today = Carbon::today();
-        $habits = Habit::with(['completions', 'reminder'])
+        $habits = Habit::with(['completions', 'reminder', 'pauses'])
             ->orderBy('created_at')
             ->get();
+
+        $availableCategories = $habits
+            ->pluck('category')
+            ->filter(fn ($cat) => is_string($cat) && trim($cat) !== '')
+            ->unique()
+            ->sort()
+            ->values()
+            ->all();
+
+        $activeCategory = $request->string('category')->trim()->toString();
+        $activeCategory = $activeCategory !== '' ? $activeCategory : null;
 
         $dailySummary = $scheduleService->dailySummary($habits, $today);
 
@@ -30,6 +45,9 @@ class HabitController extends Controller
         return Inertia::render('Habits/Index', [
             'habits' => $formattedHabits,
             'dailySummary' => $dailySummary,
+            'availableCategories' => $availableCategories,
+            'activeCategory' => $activeCategory,
+            'missedReminders' => $reminderService->missedRemindersToday(),
             'today' => $today->toDateString(),
         ]);
     }
@@ -40,12 +58,17 @@ class HabitController extends Controller
 
         $scheduleType = $validated['schedule_type'];
         $scheduleDays = $this->normalizeScheduleDays($scheduleType, $validated['schedule_days'] ?? null);
+        $weeklyTarget = $scheduleType === Habit::SCHEDULE_WEEKLY_TARGET
+            ? (int) ($validated['weekly_target'] ?? 1)
+            : null;
 
         Habit::create([
             'name' => $validated['name'],
             'description' => $validated['description'] ?? null,
+            'category' => $validated['category'] ?? null,
             'schedule_type' => $scheduleType,
             'schedule_days' => $scheduleDays,
+            'weekly_target' => $weeklyTarget,
             'start_date' => $validated['start_date'] ?? Carbon::today()->toDateString(),
         ]);
 
@@ -57,7 +80,7 @@ class HabitController extends Controller
     public function show(Request $request, Habit $habit, HabitScheduleService $scheduleService): Response
     {
         $today = Carbon::today();
-        $habit->load(['completions', 'reminder']);
+        $habit->load(['completions', 'reminder', 'pauses']);
 
         $year = (int) $request->integer('year', $today->year);
         $month = (int) $request->integer('month', $today->month);
@@ -83,12 +106,17 @@ class HabitController extends Controller
 
         $scheduleType = $validated['schedule_type'];
         $scheduleDays = $this->normalizeScheduleDays($scheduleType, $validated['schedule_days'] ?? null);
+        $weeklyTarget = $scheduleType === Habit::SCHEDULE_WEEKLY_TARGET
+            ? (int) ($validated['weekly_target'] ?? 1)
+            : null;
 
         $attributes = [
             'name' => $validated['name'],
             'description' => $validated['description'] ?? null,
+            'category' => $validated['category'] ?? null,
             'schedule_type' => $scheduleType,
             'schedule_days' => $scheduleDays,
+            'weekly_target' => $weeklyTarget,
         ];
 
         if (array_key_exists('start_date', $validated)) {
@@ -100,6 +128,24 @@ class HabitController extends Controller
         return redirect()
             ->back()
             ->with('success', 'Habit updated.');
+    }
+
+    public function pause(Habit $habit, HabitScheduleService $scheduleService): RedirectResponse
+    {
+        $scheduleService->pauseHabit($habit);
+
+        return redirect()
+            ->back()
+            ->with('success', 'Habit paused. Your history and streak are preserved.');
+    }
+
+    public function resume(Habit $habit, HabitScheduleService $scheduleService): RedirectResponse
+    {
+        $scheduleService->resumeHabit($habit);
+
+        return redirect()
+            ->back()
+            ->with('success', 'Habit resumed!');
     }
 
     public function destroy(Habit $habit): RedirectResponse

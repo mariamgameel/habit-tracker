@@ -8,6 +8,7 @@ use App\Models\HabitReminder;
 use App\Services\HabitReminderService;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 
 class HabitReminderController extends Controller
 {
@@ -27,6 +28,8 @@ class HabitReminderController extends Controller
             'repeat_days' => $repeatDays,
             'enabled' => (bool) ($validated['enabled'] ?? true),
             'timezone' => $validated['timezone'] ?? $existing?->timezone ?? config('app.timezone', 'UTC'),
+            'snoozed_until' => null,
+            'dismissed_missed_date' => null,
         ];
 
         // If the user rescheduled the time, clear last_sent_date so the new time can still fire today.
@@ -56,11 +59,49 @@ class HabitReminderController extends Controller
 
         $reminder->update([
             'enabled' => ! $reminder->enabled,
+            'snoozed_until' => null,
         ]);
 
         return redirect()
             ->back()
             ->with('success', $reminder->enabled ? 'Reminder turned on.' : 'Reminder turned off.');
+    }
+
+    public function snooze(Request $request, Habit $habit, HabitReminderService $reminderService): RedirectResponse
+    {
+        $validated = $request->validate([
+            'minutes' => ['required', 'integer', 'in:15,30,60'],
+        ]);
+
+        $reminder = $habit->reminder;
+
+        if (! $reminder) {
+            return redirect()
+                ->back()
+                ->with('error', 'No reminder is configured for this habit.');
+        }
+
+        $minutes = (int) $validated['minutes'];
+        $until = $reminderService->snooze($reminder, $minutes)
+            ->setTimezone($reminder->resolvedTimezone())
+            ->format('g:i A');
+
+        return redirect()
+            ->back()
+            ->with('success', "Reminder snoozed until {$until}.");
+    }
+
+    public function dismissMissed(Habit $habit, HabitReminderService $reminderService): RedirectResponse
+    {
+        $reminder = $habit->reminder;
+
+        if ($reminder) {
+            $reminderService->dismissMissedForToday($reminder);
+        }
+
+        return redirect()
+            ->back()
+            ->with('success', 'Missed reminder dismissed for today.');
     }
 
     public function destroy(Habit $habit): RedirectResponse

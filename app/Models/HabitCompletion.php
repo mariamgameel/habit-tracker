@@ -16,6 +16,7 @@ class HabitCompletion extends Model
     protected $fillable = [
         'habit_id',
         'completed_date',
+        'note',
     ];
 
     /**

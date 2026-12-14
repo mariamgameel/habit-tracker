@@ -164,5 +164,57 @@ class InsightsAndPreferencesTest extends TestCase
         $this->assertSame(7, $prefs['week_starts_on']);
         $this->assertSame(90, $prefs['daily_goal_percent']);
         $this->assertTrue($prefs['open_at_login']);
+
+        $this->get('/settings')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Settings/Index')
+                ->where('preferences.theme', 'dark')
+                ->where('preferences.week_starts_on', 7)
+                ->where('preferences.daily_goal_percent', 90)
+                ->where('stats.habits', 0)
+            );
+    }
+
+    public function test_pause_resume_endpoints_block_completions_while_paused_and_insights_filters_by_habit(): void
+    {
+        $habit = Habit::create([
+            'name' => 'Read Books',
+            'category' => 'Learning',
+            'schedule_type' => Habit::SCHEDULE_DAILY,
+            'start_date' => '2026-12-10',
+        ]);
+
+        // Pause via HTTP endpoint
+        $this->post("/habits/{$habit->id}/pause")->assertRedirect();
+        $this->assertTrue($habit->fresh()->isPaused());
+
+        // Attempting to toggle completion while paused is rejected
+        $this->post("/habits/{$habit->id}/toggle")
+            ->assertRedirect()
+            ->assertSessionHas('error');
+        $this->assertDatabaseCount('habit_completions', 0);
+
+        // Resume via HTTP endpoint -> toggle now succeeds
+        $this->post("/habits/{$habit->id}/resume")->assertRedirect();
+        $this->assertFalse($habit->fresh()->isPaused());
+
+        $this->post("/habits/{$habit->id}/toggle")->assertRedirect();
+        $this->assertDatabaseCount('habit_completions', 1);
+
+        // Individual habit filter in Insights
+        $this->get("/insights?habit_id={$habit->id}")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Insights/Index')
+                ->where('insights.filters.habit_id', $habit->id)
+                ->has('insights.comparison', 1)
+                ->where('insights.comparison.0.id', $habit->id)
+            );
+
+        // Scheduled Artisan command runs cleanly
+        $this->artisan('habits:send-reminders')
+            ->expectsOutput('Sent 0 habit reminders.')
+            ->assertExitCode(0);
     }
 }

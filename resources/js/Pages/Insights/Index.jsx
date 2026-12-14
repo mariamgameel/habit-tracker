@@ -76,6 +76,9 @@ export default function Index({ insights }) {
     const chartBars = chartRange === 'weekly' ? weeklyTrend : monthlyTrend;
     const hasActiveFilter = Boolean(filters.category || filters.habit_id);
     const hasAnyCompletions = overview.total_completions > 0;
+    const visibleHabitOptions = filters.category
+        ? availableHabits.filter((h) => h.category === filters.category)
+        : availableHabits;
 
     return (
         <AppLayout>
@@ -152,11 +155,15 @@ export default function Index({ insights }) {
                                     onChange={(e) => applyFilters(filters.category ?? '', e.target.value)}
                                     className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-100"
                                 >
-                                    <option value="">All habits ({availableHabits.length})</option>
-                                    {availableHabits.map((h) => (
+                                    <option value="">
+                                        {filters.category
+                                            ? `All ${filters.category} habits (${visibleHabitOptions.length})`
+                                            : `All habits (${visibleHabitOptions.length})`}
+                                    </option>
+                                    {visibleHabitOptions.map((h) => (
                                         <option key={h.id} value={h.id}>
                                             {h.name}
-                                            {h.category ? ` (${h.category})` : ''}
+                                            {!filters.category && h.category ? ` (${h.category})` : ''}
                                         </option>
                                     ))}
                                 </select>

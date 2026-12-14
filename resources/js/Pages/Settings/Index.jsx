@@ -418,6 +418,7 @@ export default function Index({ preferences, stats, isBundled }) {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <a
                             href="/backup/export/json"
+                            download
                             className="group flex items-start justify-between gap-3 p-4 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-indigo-400 dark:hover:border-indigo-600 hover:bg-indigo-50/40 dark:hover:bg-indigo-950/30 transition-all"
                         >
                             <div className="min-w-0">
@@ -440,6 +441,7 @@ export default function Index({ preferences, stats, isBundled }) {
 
                         <a
                             href="/backup/export/csv"
+                            download
                             className="group flex items-start justify-between gap-3 p-4 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-emerald-400 dark:hover:border-emerald-600 hover:bg-emerald-50/40 dark:hover:bg-emerald-950/30 transition-all"
                         >
                             <div className="min-w-0">

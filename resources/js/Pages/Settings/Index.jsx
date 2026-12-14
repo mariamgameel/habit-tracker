@@ -1,20 +1,29 @@
 import { useEffect, useRef, useState } from 'react';
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
 import {
     AlertTriangle,
+    Bell,
+    Calendar,
+    CheckCircle2,
     Database,
     Download,
+    FileJson,
     FileSpreadsheet,
+    Laptop,
     Monitor,
     Moon,
+    Palette,
     Settings,
+    ShieldCheck,
     Sun,
+    Target,
     Upload,
 } from 'lucide-react';
 import AppLayout from '../../Components/AppLayout';
 import { applyTheme } from '../../utils/theme';
 
 export default function Index({ preferences, stats, isBundled }) {
+    const { flash } = usePage().props;
     const fileInputRef = useRef(null);
     const [confirmReplace, setConfirmReplace] = useState(false);
 
@@ -25,6 +34,11 @@ export default function Index({ preferences, stats, isBundled }) {
         open_at_login: Boolean(preferences.open_at_login),
     });
 
+    const importForm = useForm({
+        backup_file: null,
+        mode: 'merge',
+    });
+
     useEffect(() => {
         prefForm.setData({
             theme: preferences.theme ?? 'system',
@@ -33,6 +47,11 @@ export default function Index({ preferences, stats, isBundled }) {
             open_at_login: Boolean(preferences.open_at_login),
         });
     }, [preferences.theme, preferences.week_starts_on, preferences.daily_goal_percent, preferences.open_at_login]);
+
+    const hasUnsavedPrefs =
+        Number(prefForm.data.week_starts_on) !== Number(preferences.week_starts_on ?? 1) ||
+        Number(prefForm.data.daily_goal_percent) !== Number(preferences.daily_goal_percent ?? 80) ||
+        Boolean(prefForm.data.open_at_login) !== Boolean(preferences.open_at_login);
 
     const handleSelectTheme = (nextTheme) => {
         prefForm.setData('theme', nextTheme);
@@ -52,11 +71,6 @@ export default function Index({ preferences, stats, isBundled }) {
             }
         );
     };
-
-    const importForm = useForm({
-        backup_file: null,
-        mode: 'merge',
-    });
 
     const handleSavePreferences = (event) => {
         event.preventDefault();
@@ -81,348 +95,244 @@ export default function Index({ preferences, stats, isBundled }) {
     };
 
     const importErrors = Object.values(importForm.errors);
+    const selectedFile = importForm.data.backup_file;
 
     return (
         <AppLayout>
-            <Head title="Backup & Settings" />
+            <Head title="Settings & Backups" />
 
             <div className="space-y-6">
-                <div>
+                {/* Page Header */}
+                <header>
                     <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
                         <Settings className="w-5 h-5 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
-                        Backup &amp; Settings
+                        <span>Settings &amp; Backups</span>
                     </h1>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                        Export or restore your local data safely and customize how Habit Tracker looks and behaves.
+                    <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+                        Customize appearance, schedule preferences, desktop behavior, and manage local data backups.
                     </p>
-                </div>
+                </header>
 
-                {/* Data Backup & Portability */}
-                <section
-                    aria-labelledby="backup-heading"
-                    className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-6 shadow-xs space-y-5"
-                >
-                    <div className="flex flex-wrap items-start justify-between gap-4">
-                        <div className="flex items-start gap-3">
-                            <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-                                <Database className="w-5 h-5" aria-hidden="true" />
-                            </div>
-                            <div>
-                                <h2 id="backup-heading" className="text-base font-semibold text-slate-900 dark:text-white">
-                                    Data Backup &amp; Export
-                                </h2>
-                                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                                    Your data is stored locally on this device ({stats.habits}{' '}
-                                    {stats.habits === 1 ? 'habit' : 'habits'} &middot; {stats.completions}{' '}
-                                    {stats.completions === 1 ? 'completion' : 'completions'} &middot; {stats.reminders}{' '}
-                                    {stats.reminders === 1 ? 'reminder' : 'reminders'}).
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <a
-                            href="/backup/export/json"
-                            className="flex items-center justify-between gap-3 p-4 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-indigo-300 dark:hover:border-indigo-700 hover:bg-indigo-50/40 dark:hover:bg-indigo-950/30 transition-colors"
-                        >
-                            <div>
-                                <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                                    Download Full JSON Backup
-                                </p>
-                                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                                    Portable restore file with habits, schedules, pauses, history, notes, and reminders.
-                                </p>
-                            </div>
-                            <Download className="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0" aria-hidden="true" />
-                        </a>
-
-                        <a
-                            href="/backup/export/csv"
-                            className="flex items-center justify-between gap-3 p-4 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-emerald-300 dark:hover:border-emerald-700 hover:bg-emerald-50/40 dark:hover:bg-emerald-950/30 transition-colors"
-                        >
-                            <div>
-                                <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                                    Export History as CSV
-                                </p>
-                                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                                    Spreadsheet-friendly table of habits, completion dates, and notes for Excel or Sheets.
-                                </p>
-                            </div>
-                            <FileSpreadsheet
-                                className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0"
-                                aria-hidden="true"
-                            />
-                        </a>
-                    </div>
-
-                    {/* Import / Restore Form */}
-                    <form
-                        onSubmit={handleImport}
-                        className="pt-5 border-t border-slate-100 dark:border-slate-800 space-y-4"
+                {/* Inline Status Feedback (in addition to toast) */}
+                {flash?.success && (
+                    <div
+                        role="status"
+                        className="flex items-center gap-2.5 px-4 py-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-xs sm:text-sm font-medium text-emerald-900 dark:text-emerald-200"
                     >
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
+                        <span>{flash.success}</span>
+                    </div>
+                )}
+
+                {/* Section 1: Appearance */}
+                <section
+                    aria-labelledby="appearance-heading"
+                    className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-5 sm:p-6 shadow-xs space-y-4"
+                >
+                    <div className="flex items-start gap-3">
+                        <div className="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                            <Palette className="w-4 h-4" aria-hidden="true" />
+                        </div>
                         <div>
-                            <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
-                                <Upload className="w-4 h-4 text-slate-500" aria-hidden="true" />
-                                Import or Restore from JSON Backup
-                            </h3>
+                            <h2 id="appearance-heading" className="text-base font-semibold text-slate-900 dark:text-white">
+                                Appearance
+                            </h2>
                             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                                All files are validated before any data changes. Imports run inside a database
-                                transaction so partial failures never corrupt your database.
+                                Choose a theme for the desktop app. Changes apply immediately and save automatically.
                             </p>
                         </div>
+                    </div>
 
-                        <div>
-                            <label
-                                htmlFor="backup-file-input"
-                                className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5"
-                            >
-                                Backup file (.json, max 5 MB)
-                            </label>
-                            <input
-                                ref={fileInputRef}
-                                id="backup-file-input"
-                                type="file"
-                                accept=".json,application/json"
-                                onChange={(e) => importForm.setData('backup_file', e.target.files?.[0] ?? null)}
-                                className="block w-full text-xs text-slate-600 dark:text-slate-300 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 dark:file:bg-indigo-950 file:text-indigo-700 dark:file:text-indigo-300 hover:file:bg-indigo-100 cursor-pointer"
-                            />
-                        </div>
-
-                        <fieldset className="space-y-2">
-                            <legend className="text-xs font-medium text-slate-700 dark:text-slate-300">
-                                Conflict &amp; Duplicate Handling
-                            </legend>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                                <label
-                                    className={`flex items-start gap-2.5 p-3.5 rounded-xl border cursor-pointer transition-colors ${
-                                        importForm.data.mode === 'merge'
-                                            ? 'border-indigo-500 bg-indigo-50/40 dark:bg-indigo-950/40'
-                                            : 'border-slate-200 dark:border-slate-700'
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        {[
+                            {
+                                value: 'light',
+                                label: 'Light',
+                                desc: 'Bright surface with high-contrast text',
+                                icon: Sun,
+                            },
+                            {
+                                value: 'dark',
+                                label: 'Dark',
+                                desc: 'Low-glare dark surfaces for evening use',
+                                icon: Moon,
+                            },
+                            {
+                                value: 'system',
+                                label: 'System',
+                                desc: 'Automatically match your OS setting',
+                                icon: Monitor,
+                            },
+                        ].map((opt) => {
+                            const Icon = opt.icon;
+                            const selected = prefForm.data.theme === opt.value;
+                            return (
+                                <button
+                                    key={opt.value}
+                                    type="button"
+                                    onClick={() => handleSelectTheme(opt.value)}
+                                    aria-pressed={selected}
+                                    className={`text-left p-3.5 rounded-xl border transition-all cursor-pointer ${
+                                        selected
+                                            ? 'bg-indigo-50/70 dark:bg-indigo-950/60 border-indigo-500 ring-1 ring-indigo-500'
+                                            : 'bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
                                     }`}
                                 >
-                                    <input
-                                        type="radio"
-                                        name="import-mode"
-                                        value="merge"
-                                        checked={importForm.data.mode === 'merge'}
-                                        onChange={() => {
-                                            importForm.setData('mode', 'merge');
-                                            setConfirmReplace(false);
-                                        }}
-                                        className="mt-0.5"
-                                    />
-                                    <div>
-                                        <span className="text-xs font-semibold text-slate-900 dark:text-white block">
-                                            Merge safely (Recommended)
+                                    <div className="flex items-center justify-between gap-2">
+                                        <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-900 dark:text-white">
+                                            <Icon className="w-4 h-4 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
+                                            <span>{opt.label}</span>
                                         </span>
-                                        <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                                            Keeps current habits, merges matching names, skips duplicate completion
-                                            dates, and preserves existing reminders.
-                                        </span>
+                                        {selected && (
+                                            <span className="text-[11px] font-semibold text-indigo-700 dark:text-indigo-300">
+                                                Active
+                                            </span>
+                                        )}
                                     </div>
-                                </label>
-
-                                <label
-                                    className={`flex items-start gap-2.5 p-3.5 rounded-xl border cursor-pointer transition-colors ${
-                                        importForm.data.mode === 'replace'
-                                            ? 'border-rose-500 bg-rose-50/40 dark:bg-rose-950/30'
-                                            : 'border-slate-200 dark:border-slate-700'
-                                    }`}
-                                >
-                                    <input
-                                        type="radio"
-                                        name="import-mode"
-                                        value="replace"
-                                        checked={importForm.data.mode === 'replace'}
-                                        onChange={() => importForm.setData('mode', 'replace')}
-                                        className="mt-0.5"
-                                    />
-                                    <div>
-                                        <span className="text-xs font-semibold text-rose-700 dark:text-rose-400 block">
-                                            Full restore (Replace all)
-                                        </span>
-                                        <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                                            Replaces all current habits, history, reminders, and preferences with the
-                                            backup file.
-                                        </span>
-                                    </div>
-                                </label>
-                            </div>
-                        </fieldset>
-
-                        {importForm.data.mode === 'replace' && (
-                            <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 space-y-2">
-                                <div className="flex items-start gap-2 text-xs text-rose-800 dark:text-rose-200">
-                                    <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-                                    <span>
-                                        Full restore will permanently overwrite your existing habits and history.
-                                        Download a JSON backup first if you want a safety copy.
-                                    </span>
-                                </div>
-                                <label className="inline-flex items-center gap-2 text-xs font-medium text-rose-900 dark:text-rose-200 cursor-pointer">
-                                    <input
-                                        type="checkbox"
-                                        checked={confirmReplace}
-                                        onChange={(e) => setConfirmReplace(e.target.checked)}
-                                    />
-                                    I confirm I want to replace all current data with this backup.
-                                </label>
-                            </div>
-                        )}
-
-                        {importErrors.length > 0 && (
-                            <div
-                                role="alert"
-                                className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300 space-y-1"
-                            >
-                                {importErrors.slice(0, 4).map((msg, idx) => (
-                                    <p key={idx}>{msg}</p>
-                                ))}
-                            </div>
-                        )}
-
-                        <div>
-                            <button
-                                type="submit"
-                                disabled={
-                                    importForm.processing ||
-                                    !importForm.data.backup_file ||
-                                    (importForm.data.mode === 'replace' && !confirmReplace)
-                                }
-                                className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold text-white disabled:opacity-50 transition-colors cursor-pointer ${
-                                    importForm.data.mode === 'replace'
-                                        ? 'bg-rose-600 hover:bg-rose-700'
-                                        : 'bg-indigo-600 hover:bg-indigo-700'
-                                }`}
-                            >
-                                <Upload className="w-4 h-4" aria-hidden="true" />
-                                <span>
-                                    {importForm.processing
-                                        ? 'Importing...'
-                                        : importForm.data.mode === 'replace'
-                                          ? 'Restore & Replace All Data'
-                                          : 'Import & Merge Backup'}
-                                </span>
-                            </button>
-                        </div>
-                    </form>
+                                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{opt.desc}</p>
+                                </button>
+                            );
+                        })}
+                    </div>
                 </section>
 
-                {/* User Preferences */}
-                <section
-                    aria-labelledby="preferences-heading"
-                    className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-6 shadow-xs"
-                >
-                    <h2 id="preferences-heading" className="text-base font-semibold text-slate-900 dark:text-white">
-                        Preferences
-                    </h2>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                        Saved locally in SQLite and included in JSON backups.
-                    </p>
-
-                    <form onSubmit={handleSavePreferences} className="mt-5 space-y-5">
-                        {/* Theme */}
-                        <div>
-                            <span className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
-                                Theme
-                            </span>
-                            <div className="grid grid-cols-3 gap-2 max-w-md">
-                                {[
-                                    { value: 'light', label: 'Light', icon: Sun },
-                                    { value: 'dark', label: 'Dark', icon: Moon },
-                                    { value: 'system', label: 'System', icon: Monitor },
-                                ].map((opt) => {
-                                    const Icon = opt.icon;
-                                    const selected = prefForm.data.theme === opt.value;
-                                    return (
-                                        <button
-                                            key={opt.value}
-                                            type="button"
-                                            onClick={() => handleSelectTheme(opt.value)}
-                                            aria-pressed={selected}
-                                            className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
-                                                selected
-                                                    ? 'bg-indigo-600 text-white border-indigo-600'
-                                                    : 'bg-white dark:bg-slate-950 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
-                                            }`}
-                                        >
-                                            <Icon className="w-3.5 h-3.5" aria-hidden="true" />
-                                            {opt.label}
-                                        </button>
-                                    );
-                                })}
+                {/* Sections 2 & 3: Schedule, Daily Goal, and Desktop Behavior */}
+                <form onSubmit={handleSavePreferences} className="space-y-6">
+                    {/* Section 2: Schedule & Goals */}
+                    <section
+                        aria-labelledby="schedule-goals-heading"
+                        className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-5 sm:p-6 shadow-xs space-y-5"
+                    >
+                        <div className="flex items-start gap-3">
+                            <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/70 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                                <Calendar className="w-4 h-4" aria-hidden="true" />
                             </div>
-                        </div>
-
-                        {/* Start of Week */}
-                        <div>
-                            <span className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
-                                Start of week
-                            </span>
-                            <div className="grid grid-cols-2 gap-2 max-w-xs">
-                                {[
-                                    { value: 1, label: 'Monday' },
-                                    { value: 7, label: 'Sunday' },
-                                ].map((opt) => {
-                                    const selected = Number(prefForm.data.week_starts_on) === opt.value;
-                                    return (
-                                        <button
-                                            key={opt.value}
-                                            type="button"
-                                            onClick={() => prefForm.setData('week_starts_on', opt.value)}
-                                            aria-pressed={selected}
-                                            className={`py-2 px-3 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
-                                                selected
-                                                    ? 'bg-indigo-600 text-white border-indigo-600'
-                                                    : 'bg-white dark:bg-slate-950 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
-                                            }`}
-                                        >
-                                            {opt.label}
-                                        </button>
-                                    );
-                                })}
-                            </div>
-                            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5">
-                                Used for weekly-target schedules, weekly streaks, and the Insights heatmap.
-                            </p>
-                        </div>
-
-                        {/* Daily Goal */}
-                        <div className="max-w-md">
-                            <div className="flex items-center justify-between mb-1.5">
-                                <label
-                                    htmlFor="daily-goal-range"
-                                    className="text-sm font-medium text-slate-700 dark:text-slate-300"
+                            <div>
+                                <h2
+                                    id="schedule-goals-heading"
+                                    className="text-base font-semibold text-slate-900 dark:text-white"
                                 >
-                                    Daily completion goal
-                                </label>
-                                <span className="text-sm font-bold text-indigo-600 dark:text-indigo-400 tabular-nums">
-                                    {prefForm.data.daily_goal_percent}%
-                                </span>
+                                    Schedule &amp; Daily Goal
+                                </h2>
+                                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                                    Control how weeks are grouped and what daily completion percentage counts as meeting
+                                    your goal.
+                                </p>
                             </div>
-                            <input
-                                id="daily-goal-range"
-                                type="range"
-                                min={10}
-                                max={100}
-                                step={10}
-                                value={prefForm.data.daily_goal_percent}
-                                onChange={(e) => prefForm.setData('daily_goal_percent', Number(e.target.value))}
-                                className="w-full accent-indigo-600"
-                            />
                         </div>
 
-                        {/* Launch at Login */}
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
+                            {/* Start of Week */}
+                            <fieldset className="space-y-2">
+                                <legend className="text-sm font-medium text-slate-800 dark:text-slate-200">
+                                    Start of week
+                                </legend>
+                                <div className="grid grid-cols-2 gap-2">
+                                    {[
+                                        { value: 1, label: 'Monday' },
+                                        { value: 7, label: 'Sunday' },
+                                    ].map((opt) => {
+                                        const selected = Number(prefForm.data.week_starts_on) === opt.value;
+                                        return (
+                                            <button
+                                                key={opt.value}
+                                                type="button"
+                                                onClick={() => prefForm.setData('week_starts_on', opt.value)}
+                                                aria-pressed={selected}
+                                                className={`py-2 px-3 rounded-xl text-xs sm:text-sm font-semibold border transition-colors cursor-pointer ${
+                                                    selected
+                                                        ? 'bg-indigo-600 text-white border-indigo-600'
+                                                        : 'bg-white dark:bg-slate-950 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
+                                                }`}
+                                            >
+                                                {opt.label}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                                <p className="text-xs text-slate-500 dark:text-slate-400">
+                                    Applies to weekly-target schedules, weekly streaks, and the 12-week heatmap.
+                                </p>
+                            </fieldset>
+
+                            {/* Daily Completion Goal */}
+                            <div className="space-y-2">
+                                <div className="flex items-center justify-between gap-2">
+                                    <label
+                                        htmlFor="daily-goal-range"
+                                        className="text-sm font-medium text-slate-800 dark:text-slate-200 inline-flex items-center gap-1.5"
+                                    >
+                                        <Target className="w-4 h-4 text-slate-400" aria-hidden="true" />
+                                        <span>Daily completion goal</span>
+                                    </label>
+                                    <span className="text-sm font-bold text-indigo-600 dark:text-indigo-400 tabular-nums">
+                                        {prefForm.data.daily_goal_percent}%
+                                    </span>
+                                </div>
+                                <input
+                                    id="daily-goal-range"
+                                    type="range"
+                                    min={10}
+                                    max={100}
+                                    step={10}
+                                    value={prefForm.data.daily_goal_percent}
+                                    onChange={(e) => prefForm.setData('daily_goal_percent', Number(e.target.value))}
+                                    className="w-full accent-indigo-600 cursor-pointer"
+                                />
+                                <div className="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+                                    <span>Shown as a target guide on Dashboard &amp; Insights.</span>
+                                    <div className="inline-flex items-center gap-1 shrink-0">
+                                        {[60, 80, 100].map((preset) => (
+                                            <button
+                                                key={preset}
+                                                type="button"
+                                                onClick={() => prefForm.setData('daily_goal_percent', preset)}
+                                                className={`px-2 py-0.5 rounded-md text-[11px] font-semibold cursor-pointer ${
+                                                    Number(prefForm.data.daily_goal_percent) === preset
+                                                        ? 'bg-indigo-100 dark:bg-indigo-900 text-indigo-700 dark:text-indigo-300'
+                                                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                                                }`}
+                                            >
+                                                {preset}%
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* Section 3: Desktop Behavior */}
+                    <section
+                        aria-labelledby="desktop-behavior-heading"
+                        className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-5 sm:p-6 shadow-xs space-y-4"
+                    >
+                        <div className="flex items-start gap-3">
+                            <div className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0">
+                                <Laptop className="w-4 h-4" aria-hidden="true" />
+                            </div>
+                            <div>
+                                <h2
+                                    id="desktop-behavior-heading"
+                                    className="text-base font-semibold text-slate-900 dark:text-white"
+                                >
+                                    Desktop Behavior
+                                </h2>
+                                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                                    Configure startup behavior and understand how local reminders run on your desktop.
+                                </p>
+                            </div>
+                        </div>
+
                         <div className="flex items-center justify-between gap-4 p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700">
                             <div>
-                                <span className="text-sm font-medium text-slate-800 dark:text-slate-200 block">
+                                <span className="text-sm font-medium text-slate-900 dark:text-white block">
                                     Launch at login
                                 </span>
-                                <span className="text-xs text-slate-500 dark:text-slate-400">
-                                    Starts Habit Tracker automatically when you sign in so desktop reminders stay
-                                    active.
-                                    {!isBundled && ' (Applies once packaged with php artisan native:build.)'}
+                                <span className="text-xs text-slate-500 dark:text-slate-400 block mt-0.5">
+                                    Automatically opens Habit Tracker when you sign in to your computer so scheduled
+                                    reminders stay active.
+                                    {!isBundled && ' Takes effect once packaged with php artisan native:build.'}
                                 </span>
                             </div>
                             <button
@@ -443,13 +353,289 @@ export default function Index({ preferences, stats, isBundled }) {
                             </button>
                         </div>
 
-                        <div className="pt-2">
+                        <div className="flex items-start gap-2.5 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/70 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-400">
+                            <Bell className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" aria-hidden="true" />
+                            <span>
+                                Reminder notifications run locally while the app is open (including minimized). Any
+                                reminders missed while the app was closed appear in the dashboard banner next time you
+                                open Habit Tracker.
+                            </span>
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+                            <span className="text-xs text-slate-500 dark:text-slate-400">
+                                {hasUnsavedPrefs
+                                    ? 'You have unsaved preference changes.'
+                                    : 'All preferences are saved locally.'}
+                            </span>
                             <button
                                 type="submit"
                                 disabled={prefForm.processing}
                                 className="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 shadow-xs transition-colors cursor-pointer"
                             >
                                 {prefForm.processing ? 'Saving...' : 'Save Preferences'}
+                            </button>
+                        </div>
+                    </section>
+                </form>
+
+                {/* Section 4: Data Backup & Export */}
+                <section
+                    aria-labelledby="backup-export-heading"
+                    className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-5 sm:p-6 shadow-xs space-y-5"
+                >
+                    <div className="flex flex-wrap items-start justify-between gap-4">
+                        <div className="flex items-start gap-3">
+                            <div className="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                                <Database className="w-4 h-4" aria-hidden="true" />
+                            </div>
+                            <div>
+                                <h2
+                                    id="backup-export-heading"
+                                    className="text-base font-semibold text-slate-900 dark:text-white"
+                                >
+                                    Data Backup &amp; Export
+                                </h2>
+                                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                                    Create portable backups of your local SQLite data without touching database files.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div className="flex items-center gap-2 flex-wrap text-xs">
+                            <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold tabular-nums">
+                                {stats.habits} {stats.habits === 1 ? 'habit' : 'habits'}
+                            </span>
+                            <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold tabular-nums">
+                                {stats.completions} {stats.completions === 1 ? 'completion' : 'completions'}
+                            </span>
+                            <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold tabular-nums">
+                                {stats.reminders} {stats.reminders === 1 ? 'reminder' : 'reminders'}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <a
+                            href="/backup/export/json"
+                            className="group flex items-start justify-between gap-3 p-4 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-indigo-400 dark:hover:border-indigo-600 hover:bg-indigo-50/40 dark:hover:bg-indigo-950/30 transition-all"
+                        >
+                            <div className="min-w-0">
+                                <div className="flex items-center gap-2">
+                                    <FileJson className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" aria-hidden="true" />
+                                    <span className="text-sm font-semibold text-slate-900 dark:text-white">
+                                        Download JSON Backup
+                                    </span>
+                                </div>
+                                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+                                    Full restore file containing habits, schedules, pauses, completions, notes,
+                                    reminders, and preferences.
+                                </p>
+                            </div>
+                            <Download
+                                className="w-4 h-4 text-slate-400 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 shrink-0 mt-0.5 transition-colors"
+                                aria-hidden="true"
+                            />
+                        </a>
+
+                        <a
+                            href="/backup/export/csv"
+                            className="group flex items-start justify-between gap-3 p-4 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-emerald-400 dark:hover:border-emerald-600 hover:bg-emerald-50/40 dark:hover:bg-emerald-950/30 transition-all"
+                        >
+                            <div className="min-w-0">
+                                <div className="flex items-center gap-2">
+                                    <FileSpreadsheet
+                                        className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0"
+                                        aria-hidden="true"
+                                    />
+                                    <span className="text-sm font-semibold text-slate-900 dark:text-white">
+                                        Export History as CSV
+                                    </span>
+                                </div>
+                                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+                                    Spreadsheet-friendly table of habits, completion dates, and notes for Excel or
+                                    Google Sheets.
+                                </p>
+                            </div>
+                            <Download
+                                className="w-4 h-4 text-slate-400 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 shrink-0 mt-0.5 transition-colors"
+                                aria-hidden="true"
+                            />
+                        </a>
+                    </div>
+                </section>
+
+                {/* Section 5: Import & Restore Backup */}
+                <section
+                    aria-labelledby="backup-import-heading"
+                    className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-5 sm:p-6 shadow-xs space-y-5"
+                >
+                    <div className="flex items-start gap-3">
+                        <div className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 flex items-center justify-center shrink-0">
+                            <Upload className="w-4 h-4" aria-hidden="true" />
+                        </div>
+                        <div>
+                            <h2 id="backup-import-heading" className="text-base font-semibold text-slate-900 dark:text-white">
+                                Import or Restore Backup
+                            </h2>
+                            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                                Backup files are validated before any changes are written and run inside a single
+                                database transaction.
+                            </p>
+                        </div>
+                    </div>
+
+                    <form onSubmit={handleImport} className="space-y-4">
+                        {/* File Picker */}
+                        <div className="p-4 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-950/50 space-y-2">
+                            <label
+                                htmlFor="backup-file-input"
+                                className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+                            >
+                                Select JSON backup file (max 5 MB)
+                            </label>
+                            <input
+                                ref={fileInputRef}
+                                id="backup-file-input"
+                                type="file"
+                                accept=".json,application/json"
+                                onChange={(e) => importForm.setData('backup_file', e.target.files?.[0] ?? null)}
+                                className="block w-full text-xs text-slate-600 dark:text-slate-300 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-indigo-600 file:text-white hover:file:bg-indigo-700 cursor-pointer"
+                            />
+                            {selectedFile && (
+                                <p className="text-xs text-indigo-700 dark:text-indigo-300 font-medium">
+                                    Selected: {selectedFile.name} ({Math.max(1, Math.round(selectedFile.size / 1024))}{' '}
+                                    KB)
+                                </p>
+                            )}
+                        </div>
+
+                        {/* Distinct Import Mode Cards */}
+                        <fieldset className="space-y-2">
+                            <legend className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                                Choose how to handle existing records
+                            </legend>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <label
+                                    className={`flex items-start gap-3 p-4 rounded-xl border cursor-pointer transition-all ${
+                                        importForm.data.mode === 'merge'
+                                            ? 'border-indigo-500 ring-1 ring-indigo-500 bg-indigo-50/50 dark:bg-indigo-950/40'
+                                            : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/50'
+                                    }`}
+                                >
+                                    <input
+                                        type="radio"
+                                        name="import-mode"
+                                        value="merge"
+                                        checked={importForm.data.mode === 'merge'}
+                                        onChange={() => {
+                                            importForm.setData('mode', 'merge');
+                                            setConfirmReplace(false);
+                                        }}
+                                        className="mt-1"
+                                    />
+                                    <div className="min-w-0">
+                                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-900 dark:text-white">
+                                            <ShieldCheck
+                                                className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0"
+                                                aria-hidden="true"
+                                            />
+                                            <span>Merge safely (Recommended)</span>
+                                        </span>
+                                        <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
+                                            Adds new habits and completions, skips duplicate dates, and keeps your
+                                            existing habits and reminders untouched.
+                                        </p>
+                                    </div>
+                                </label>
+
+                                <label
+                                    className={`flex items-start gap-3 p-4 rounded-xl border cursor-pointer transition-all ${
+                                        importForm.data.mode === 'replace'
+                                            ? 'border-rose-500 ring-1 ring-rose-500 bg-rose-50/50 dark:bg-rose-950/35'
+                                            : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/50'
+                                    }`}
+                                >
+                                    <input
+                                        type="radio"
+                                        name="import-mode"
+                                        value="replace"
+                                        checked={importForm.data.mode === 'replace'}
+                                        onChange={() => importForm.setData('mode', 'replace')}
+                                        className="mt-1"
+                                    />
+                                    <div className="min-w-0">
+                                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-700 dark:text-rose-400">
+                                            <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                                            <span>Full restore (Replace all data)</span>
+                                        </span>
+                                        <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
+                                            Permanently removes all current habits, history, and reminders, then
+                                            restores everything from the backup file.
+                                        </p>
+                                    </div>
+                                </label>
+                            </div>
+                        </fieldset>
+
+                        {importForm.data.mode === 'replace' && (
+                            <div
+                                role="alert"
+                                className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/45 border border-rose-200 dark:border-rose-800 space-y-2.5"
+                            >
+                                <div className="flex items-start gap-2 text-xs text-rose-900 dark:text-rose-200 leading-relaxed">
+                                    <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600 dark:text-rose-400" aria-hidden="true" />
+                                    <span>
+                                        <strong>Destructive action:</strong> Full restore will overwrite all existing
+                                        habits, completion history, reminders, and preferences. Download a JSON backup
+                                        first if you want a safety copy.
+                                    </span>
+                                </div>
+                                <label className="inline-flex items-center gap-2 text-xs font-semibold text-rose-900 dark:text-rose-200 cursor-pointer">
+                                    <input
+                                        type="checkbox"
+                                        checked={confirmReplace}
+                                        onChange={(e) => setConfirmReplace(e.target.checked)}
+                                    />
+                                    <span>I confirm I want to replace all current data with this backup file.</span>
+                                </label>
+                            </div>
+                        )}
+
+                        {importErrors.length > 0 && (
+                            <div
+                                role="alert"
+                                className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-xs text-rose-800 dark:text-rose-200 space-y-1"
+                            >
+                                <p className="font-semibold">Backup validation failed — no changes were made:</p>
+                                {importErrors.slice(0, 5).map((msg, idx) => (
+                                    <p key={idx}>&bull; {msg}</p>
+                                ))}
+                            </div>
+                        )}
+
+                        <div className="pt-1">
+                            <button
+                                type="submit"
+                                disabled={
+                                    importForm.processing ||
+                                    !importForm.data.backup_file ||
+                                    (importForm.data.mode === 'replace' && !confirmReplace)
+                                }
+                                className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-white disabled:opacity-50 transition-colors cursor-pointer ${
+                                    importForm.data.mode === 'replace'
+                                        ? 'bg-rose-600 hover:bg-rose-700'
+                                        : 'bg-indigo-600 hover:bg-indigo-700'
+                                }`}
+                            >
+                                <Upload className="w-4 h-4" aria-hidden="true" />
+                                <span>
+                                    {importForm.processing
+                                        ? 'Importing...'
+                                        : importForm.data.mode === 'replace'
+                                          ? 'Restore & Replace All Data'
+                                          : 'Import & Merge Backup'}
+                                </span>
                             </button>
                         </div>
                     </form>

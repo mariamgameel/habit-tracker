@@ -25,6 +25,7 @@ import AppLayout from '../../Components/AppLayout';
 import ConfirmDeleteModal from '../../Components/ConfirmDeleteModal';
 import HabitFormModal from '../../Components/HabitFormModal';
 import ReminderFormModal from '../../Components/ReminderFormModal';
+import StatusBadge from '../../Components/StatusBadge';
 
 export default function Show({ habit, history, today }) {
     const [showEditModal, setShowEditModal] = useState(false);
@@ -160,12 +161,12 @@ export default function Show({ habit, history, today }) {
     const longestStreakLabel = habit.longest_streak === 1 ? streakUnit : `${streakUnit}s`;
 
     const headerActions = (
-        <div className="flex items-center gap-2 flex-wrap">
+        <div className="flex items-center gap-1.5 sm:gap-2">
             <button
                 type="button"
                 onClick={handlePauseToggle}
                 disabled={pauseBusy}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-sm font-medium border transition-colors cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium border transition-colors cursor-pointer ${
                     habit.is_paused
                         ? 'text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/70 border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100'
                         : 'text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700'
@@ -186,7 +187,7 @@ export default function Show({ habit, history, today }) {
             <button
                 type="button"
                 onClick={() => setShowEditModal(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
             >
                 <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Edit</span>
@@ -194,51 +195,21 @@ export default function Show({ habit, history, today }) {
             <button
                 type="button"
                 onClick={() => setShowDeleteModal(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-sm font-medium text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 dark:hover:bg-rose-900 border border-rose-200/70 dark:border-rose-800 transition-colors cursor-pointer"
+                aria-label={`Delete ${habit.name}`}
+                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 dark:hover:bg-rose-900 border border-rose-200/70 dark:border-rose-800 transition-colors cursor-pointer"
             >
                 <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Delete</span>
+                <span className="hidden sm:inline">Delete</span>
             </button>
         </div>
     );
 
     const renderDayStatus = (day) => {
-        switch (day.status) {
-            case 'completed':
-                return (
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800">
-                        <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
-                        Completed
-                    </span>
-                );
-            case 'missed':
-                return (
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200/80 dark:border-rose-800">
-                        <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
-                        Missed
-                    </span>
-                );
-            case 'paused':
-                return (
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-                        <PauseCircle className="w-3.5 h-3.5" aria-hidden="true" />
-                        Paused
-                    </span>
-                );
-            case 'pending':
-                return (
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800">
-                        <Clock className="w-3.5 h-3.5" aria-hidden="true" />
-                        Not completed yet
-                    </span>
-                );
-            default:
-                return (
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
-                        Upcoming
-                    </span>
-                );
+        if (day.status === 'pending') {
+            return <StatusBadge status="pending" label="Not completed yet" size="md" />;
         }
+
+        return <StatusBadge status={day.status} size="md" />;
     };
 
     return (
@@ -246,22 +217,42 @@ export default function Show({ habit, history, today }) {
             <Head title={habit.name} />
 
             <div className="space-y-6">
+                {/* Paused Notice Banner */}
+                {habit.is_paused && (
+                    <div
+                        role="status"
+                        className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm text-slate-700 dark:text-slate-300"
+                    >
+                        <div className="flex items-center gap-2.5">
+                            <PauseCircle className="w-4 h-4 text-slate-500 shrink-0" aria-hidden="true" />
+                            <span>
+                                This habit is paused. Days while paused won&apos;t break your streak and reminders are
+                                muted until you resume.
+                            </span>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={handlePauseToggle}
+                            disabled={pauseBusy}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 cursor-pointer shrink-0"
+                        >
+                            <Play className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>Resume Habit</span>
+                        </button>
+                    </div>
+                )}
+
                 {/* Habit Summary Header */}
-                <section className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-6 shadow-xs">
+                <section className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-5 sm:p-6 shadow-xs">
                     <div className="flex flex-wrap items-start justify-between gap-4">
-                        <div className="space-y-1.5 min-w-0">
-                            <div className="flex items-center gap-2.5 flex-wrap">
-                                <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+                        <div className="space-y-2 min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                                <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
                                     {habit.name}
                                 </h1>
-                                {habit.is_paused && (
-                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-                                        <PauseCircle className="w-3.5 h-3.5" aria-hidden="true" />
-                                        Paused
-                                    </span>
-                                )}
+                                {habit.is_paused && <StatusBadge status="paused" />}
                                 {habit.category && (
-                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300">
+                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200/60 dark:border-indigo-800/60">
                                         <Tag className="w-3 h-3" aria-hidden="true" />
                                         {habit.category}
                                     </span>
@@ -272,13 +263,13 @@ export default function Show({ habit, history, today }) {
                                     {habit.description}
                                 </p>
                             )}
-                            <div className="flex items-center gap-3 pt-1 text-xs text-slate-500 dark:text-slate-400 flex-wrap">
+                            <div className="flex items-center gap-2.5 pt-0.5 text-xs text-slate-500 dark:text-slate-400 flex-wrap">
                                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-medium">
                                     <Calendar className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
                                     {habit.schedule_label}
                                 </span>
                                 {habit.weekly_progress && !habit.is_paused && (
-                                    <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 font-semibold">
+                                    <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 font-semibold tabular-nums">
                                         This week: {habit.weekly_progress.completed} / {habit.weekly_progress.target}
                                     </span>
                                 )}
@@ -291,9 +282,9 @@ export default function Show({ habit, history, today }) {
                                 type="button"
                                 onClick={handleToggleToday}
                                 disabled={toggling}
-                                className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors cursor-pointer ${
+                                className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors cursor-pointer shrink-0 ${
                                     habit.completed_today
-                                        ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100'
+                                        ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900'
                                         : 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-xs'
                                 }`}
                             >
@@ -381,37 +372,28 @@ export default function Show({ habit, history, today }) {
                                     <h2 className="text-base font-semibold text-slate-900 dark:text-white">
                                         Desktop Reminder
                                     </h2>
-                                    {habit.reminder && (
-                                        <span
-                                            className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
-                                                habit.is_paused
-                                                    ? 'bg-slate-100 dark:bg-slate-800 text-slate-500'
-                                                    : habit.reminder.enabled
-                                                      ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800'
-                                                      : 'bg-slate-100 dark:bg-slate-800 text-slate-500'
-                                            }`}
-                                        >
-                                            {habit.is_paused
-                                                ? 'Habit Paused'
-                                                : habit.reminder.enabled
-                                                  ? 'On'
-                                                  : 'Paused'}
-                                        </span>
-                                    )}
+                                    {habit.reminder &&
+                                        (habit.is_paused ? (
+                                            <StatusBadge status="paused" label="Muted while paused" />
+                                        ) : habit.reminder.enabled ? (
+                                            <StatusBadge status="completed" label="Active" />
+                                        ) : (
+                                            <StatusBadge status="paused" label="Off" />
+                                        ))}
                                     {habit.reminder?.snoozed_until && (
-                                        <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300">
-                                            Snoozed until {habit.reminder.snoozed_until}
-                                        </span>
+                                        <StatusBadge
+                                            status="pending"
+                                            label={`Snoozed until ${habit.reminder.snoozed_until}`}
+                                        />
                                     )}
                                 </div>
                                 {habit.reminder ? (
                                     <>
-                                        <p className="text-sm text-slate-700 dark:text-slate-200 font-medium mt-0.5">
+                                        <p className="text-sm text-slate-700 dark:text-slate-200 font-medium mt-1">
                                             {habit.reminder.formatted_time} &middot; {habit.reminder.repeat_label}
                                         </p>
                                         <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                                            Delivers while the app is open; skipped if completed today. Missed reminders
-                                            appear on the dashboard when reopened.
+                                            Delivers while the app is open and is skipped if already completed that day.
                                         </p>
                                     </>
                                 ) : (
@@ -507,26 +489,25 @@ export default function Show({ habit, history, today }) {
 
                 {/* Monthly History List */}
                 <section className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs overflow-hidden">
-                    <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+                    <div className="px-5 sm:px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
                         <div>
                             <h2 className="text-base font-semibold text-slate-900 dark:text-white">Habit History</h2>
-                            <div className="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400 mt-0.5 flex-wrap">
-                                <span className="text-emerald-700 dark:text-emerald-400 font-medium">
+                            <div className="flex items-center gap-3 text-xs text-slate-600 dark:text-slate-400 mt-1 flex-wrap">
+                                <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400 font-medium">
+                                    <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                                     {history.completed_count} completed
                                 </span>
                                 {habit.schedule_type !== 'weekly_target' && (
-                                    <>
-                                        <span>&middot;</span>
-                                        <span className="text-rose-700 dark:text-rose-400 font-medium">
-                                            {history.missed_count} missed
-                                        </span>
-                                    </>
+                                    <span className="inline-flex items-center gap-1 text-rose-700 dark:text-rose-400 font-medium">
+                                        <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                                        {history.missed_count} missed
+                                    </span>
                                 )}
                                 {history.paused_count > 0 && (
-                                    <>
-                                        <span>&middot;</span>
-                                        <span>{history.paused_count} paused</span>
-                                    </>
+                                    <span className="inline-flex items-center gap-1 font-medium">
+                                        <PauseCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                                        {history.paused_count} paused
+                                    </span>
                                 )}
                             </div>
                         </div>
@@ -551,7 +532,7 @@ export default function Show({ habit, history, today }) {
                                     className="p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white dark:hover:bg-slate-700 transition-colors cursor-pointer"
                                     aria-label="Previous month"
                                 >
-                                    <ChevronLeft className="w-4 h-4" />
+                                    <ChevronLeft className="w-4 h-4" aria-hidden="true" />
                                 </button>
                                 <span className="px-3 text-sm font-semibold text-slate-800 dark:text-slate-100 min-w-[130px] text-center">
                                     {history.month_label}
@@ -562,51 +543,71 @@ export default function Show({ habit, history, today }) {
                                     className="p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white dark:hover:bg-slate-700 transition-colors cursor-pointer"
                                     aria-label="Next month"
                                 >
-                                    <ChevronRight className="w-4 h-4" />
+                                    <ChevronRight className="w-4 h-4" aria-hidden="true" />
                                 </button>
                             </div>
                         </div>
                     </div>
 
-                    {/* Weekly Target Summaries (for weekly_target habits) */}
+                    {/* Weekly Target Summaries */}
                     {history.weekly_summaries?.length > 0 && (
-                        <div className="px-6 py-4 bg-slate-50/70 dark:bg-slate-950/40 border-b border-slate-100 dark:border-slate-800">
-                            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2.5">
+                        <div className="px-5 sm:px-6 py-4 bg-slate-50/70 dark:bg-slate-950/40 border-b border-slate-100 dark:border-slate-800">
+                            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3">
                                 Weekly Target Progress
                             </h3>
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                                {history.weekly_summaries.map((week) => (
-                                    <div
-                                        key={week.week_start}
-                                        className={`p-3 rounded-xl border text-xs ${
-                                            week.goal_met
-                                                ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800'
-                                                : week.is_paused
-                                                  ? 'bg-slate-100 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700'
-                                                  : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700'
-                                        }`}
-                                    >
-                                        <div className="flex items-center justify-between gap-2">
-                                            <span className="font-semibold text-slate-800 dark:text-slate-200">
-                                                {week.week_label}
-                                            </span>
-                                            <span className="font-bold tabular-nums text-slate-900 dark:text-white">
-                                                {week.completed}/{week.target}
-                                            </span>
+                                {history.weekly_summaries.map((week) => {
+                                    const pct = Math.min(100, Math.round((week.completed / Math.max(1, week.target)) * 100));
+                                    const weekStatus = week.goal_met
+                                        ? 'goal_met'
+                                        : week.is_paused
+                                          ? 'paused'
+                                          : week.is_current_week
+                                            ? 'pending'
+                                            : week.is_future
+                                              ? 'upcoming'
+                                              : 'missed';
+                                    const weekStatusLabel = week.goal_met
+                                        ? 'Goal met'
+                                        : week.is_paused
+                                          ? 'Paused'
+                                          : week.is_current_week
+                                            ? 'In progress'
+                                            : week.is_future
+                                              ? 'Upcoming'
+                                              : 'Target missed';
+
+                                    return (
+                                        <div
+                                            key={week.week_start}
+                                            className={`p-3.5 rounded-xl border space-y-2 ${
+                                                week.goal_met
+                                                    ? 'bg-emerald-50/60 dark:bg-emerald-950/25 border-emerald-200 dark:border-emerald-800/80'
+                                                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800'
+                                            }`}
+                                        >
+                                            <div className="flex items-center justify-between gap-2">
+                                                <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                                                    {week.week_label}
+                                                </span>
+                                                <span className="text-xs font-bold tabular-nums text-slate-900 dark:text-white">
+                                                    {week.completed}/{week.target}
+                                                </span>
+                                            </div>
+                                            <div className="h-1.5 w-full rounded-full bg-slate-200/80 dark:bg-slate-800 overflow-hidden">
+                                                <div
+                                                    className={`h-full rounded-full ${
+                                                        week.goal_met ? 'bg-emerald-500' : 'bg-indigo-500'
+                                                    }`}
+                                                    style={{ width: `${pct}%` }}
+                                                />
+                                            </div>
+                                            <div>
+                                                <StatusBadge status={weekStatus} label={weekStatusLabel} />
+                                            </div>
                                         </div>
-                                        <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-                                            {week.goal_met
-                                                ? 'Goal met'
-                                                : week.is_paused
-                                                  ? 'Paused'
-                                                  : week.is_current_week
-                                                    ? 'In progress'
-                                                    : week.is_future
-                                                      ? 'Upcoming'
-                                                      : 'Target missed'}
-                                        </p>
-                                    </div>
-                                ))}
+                                    );
+                                })}
                             </div>
                         </div>
                     )}
@@ -616,7 +617,7 @@ export default function Show({ habit, history, today }) {
                             <p className="text-sm font-medium text-slate-600 dark:text-slate-300">
                                 No recorded activity in {history.month_label}.
                             </p>
-                            <p className="text-xs text-slate-400 mt-1">
+                            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                                 This habit starts on {habit.start_date_formatted}.
                             </p>
                         </div>
@@ -625,11 +626,11 @@ export default function Show({ habit, history, today }) {
                             {history.days.map((day) => (
                                 <li
                                     key={day.date}
-                                    className={`px-6 py-3.5 ${
+                                    className={`px-5 sm:px-6 py-3.5 ${
                                         day.is_today ? 'bg-indigo-50/40 dark:bg-indigo-950/25' : ''
                                     }`}
                                 >
-                                    <div className="flex items-center justify-between gap-4">
+                                    <div className="flex flex-wrap items-center justify-between gap-3">
                                         <div className="flex items-center gap-3.5 min-w-0">
                                             <div
                                                 className={`w-10 h-10 rounded-xl flex flex-col items-center justify-center shrink-0 border text-xs ${
@@ -662,8 +663,11 @@ export default function Show({ habit, history, today }) {
                                                     )}
                                                 </div>
                                                 {day.note && editingDateNote !== day.date && (
-                                                    <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 flex items-center gap-1.5">
-                                                        <MessageSquare className="w-3 h-3 text-slate-400 shrink-0" aria-hidden="true" />
+                                                    <p className="text-xs text-slate-700 dark:text-slate-300 mt-1.5 flex items-start gap-1.5 bg-slate-100/80 dark:bg-slate-800/80 px-2.5 py-1.5 rounded-lg">
+                                                        <MessageSquare
+                                                            className="w-3.5 h-3.5 text-slate-400 mt-0.5 shrink-0"
+                                                            aria-hidden="true"
+                                                        />
                                                         <span>{day.note}</span>
                                                     </p>
                                                 )}
@@ -678,7 +682,7 @@ export default function Show({ habit, history, today }) {
                                                         setNoteDraft(day.note ?? '');
                                                         setEditingDateNote(editingDateNote === day.date ? null : day.date);
                                                     }}
-                                                    className="text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                                                    className="text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 px-2.5 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                                                 >
                                                     {day.note ? 'Edit note' : 'Add note'}
                                                 </button>
@@ -690,7 +694,7 @@ export default function Show({ habit, history, today }) {
                                     {editingDateNote === day.date && (
                                         <form
                                             onSubmit={(e) => handleSaveHistoryNote(e, day.date)}
-                                            className="mt-3 pl-13 flex flex-wrap items-center gap-2"
+                                            className="mt-3 sm:pl-13 flex flex-wrap items-center gap-2"
                                         >
                                             <label htmlFor={`history-note-${day.date}`} className="sr-only">
                                                 Note for {day.formatted_date}
@@ -703,19 +707,22 @@ export default function Show({ habit, history, today }) {
                                                 value={noteDraft}
                                                 onChange={(e) => setNoteDraft(e.target.value)}
                                                 placeholder="Add a short reflection note..."
-                                                className="flex-1 min-w-[180px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-1.5 text-xs text-slate-900 dark:text-white"
+                                                className="flex-1 min-w-[180px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-1.5 text-xs text-slate-900 dark:text-white"
                                             />
+                                            <span className="text-[11px] text-slate-400 tabular-nums">
+                                                {noteDraft.length}/280
+                                            </span>
                                             <button
                                                 type="submit"
                                                 disabled={savingNote}
-                                                className="px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 cursor-pointer"
+                                                className="px-3 py-1.5 rounded-xl text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 cursor-pointer"
                                             >
                                                 {savingNote ? 'Saving...' : 'Save'}
                                             </button>
                                             <button
                                                 type="button"
                                                 onClick={() => setEditingDateNote(null)}
-                                                className="px-2.5 py-1.5 rounded-lg text-xs text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                                                className="px-2.5 py-1.5 rounded-xl text-xs text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                                             >
                                                 Cancel
                                             </button>
